@@ -1,0 +1,11 @@
+GUIA RÁPIDO DE IMPRESSÃO (arquivo de exemplo)
+
+Material: PLA
+Bico: 0,4 mm
+Altura de camada: 0,2 mm
+Temperatura do bico: 205 °C
+Temperatura da mesa: 60 °C
+Preenchimento: 15%
+Suportes: não necessários
+
+Este arquivo foi criado apenas para testar a página de downloads.

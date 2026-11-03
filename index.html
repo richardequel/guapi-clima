@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Downloads</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --text: #1c1b19; --muted: #6b6860;
+    --line: #e4e1da; --accent: #d9480f; --accent-text: #ffffff; --chip: #f1eee8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141413; --card: #1e1d1b; --text: #f2f0eb; --muted: #a39f95;
+      --line: #2f2d29; --accent: #ff7a3d; --accent-text: #141413; --chip: #2a2825;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141413; --card: #1e1d1b; --text: #f2f0eb; --muted: #a39f95;
+    --line: #2f2d29; --accent: #ff7a3d; --accent-text: #141413; --chip: #2a2825;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 16px 64px; }
+  h1 { font-size: 2rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); margin: 0 0 32px; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  li {
+    display: flex; align-items: center; gap: 16px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .ext {
+    flex: none; width: 52px; height: 52px; border-radius: 10px;
+    display: grid; place-items: center; background: var(--chip);
+    font-weight: 700; font-size: 0.75rem; text-transform: uppercase; color: var(--muted);
+  }
+  .info { flex: 1; min-width: 0; }
+  .name { font-weight: 600; overflow-wrap: anywhere; }
+  .meta { color: var(--muted); font-size: 0.875rem; }
+  a.btn {
+    flex: none; text-decoration: none; background: var(--accent); color: var(--accent-text);
+    font-weight: 600; font-size: 0.9rem; padding: 9px 16px; border-radius: 8px;
+  }
+  a.btn:hover { filter: brightness(1.08); }
+  footer { margin-top: 40px; color: var(--muted); font-size: 0.85rem; }
+  @media (max-width: 480px) {
+    li { flex-wrap: wrap; }
+    a.btn { width: 100%; text-align: center; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Downloads</h1>
+  <p class="sub">Arquivos disponíveis para baixar.</p>
+  <ul id="lista"></ul>
+  <footer id="rodape"></footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+  // Lista de arquivos (atualizada a cada sincronização com a pasta de origem)
+  const ARQUIVOS = [
+    { nome: "cubo-de-calibracao-20mm.stl", titulo: "Cubo de calibração 20 mm", descricao: "Modelo 3D para testar a impressora", tamanho: 1493 },
+    { nome: "chaveiro-estrela.svg",        titulo: "Chaveiro estrela",          descricao: "Desenho vetorial para corte ou modelagem", tamanho: 292 },
+    { nome: "guia-de-impressao.txt",       titulo: "Guia rápido de impressão",  descricao: "Configurações recomendadas de PLA", tamanho: 273 }
+  ];
+  const ATUALIZADO = "02/11/2026";
+
+  function tamanhoLegivel(b) {
+    if (b < 1024) return b + " B";
+    if (b < 1048576) return (b / 1024).toFixed(1).replace(".", ",") + " KB";
+    return (b / 1048576).toFixed(1).replace(".", ",") + " MB";
+  }
+
+  const lista = document.getElementById("lista");
+  for (const a of ARQUIVOS) {
+    const ext = a.nome.split(".").pop();
+    const li = document.createElement("li");
+    li.innerHTML =
+      '<div class="ext"></div>' +
+      '<div class="info"><div class="name"></div><div class="meta"></div></div>' +
+      '<a class="btn">Baixar</a>';
+    li.querySelector(".ext").textContent = ext;
+    li.querySelector(".name").textContent = a.titulo;
+    li.querySelector(".meta").textContent = a.descricao + " · " + tamanhoLegivel(a.tamanho);
+    const btn = li.querySelector(".btn");
+    btn.href = "arquivos/" + encodeURIComponent(a.nome);
+    btn.setAttribute("download", a.nome);
+    lista.appendChild(li);
+  }
+  document.getElementById("rodape").textContent =
+    ARQUIVOS.length + " arquivos · atualizado em " + ATUALIZADO;
+
+  // Só para a pré-visualização dentro do Claude: lá, links de download comuns
+  // não funcionam, então o botão usa o recurso de downloads do visualizador.
+  // Num site normal (ex.: GitHub Pages) este bloco não faz nada.
+  if (window.claude && typeof window.claude.use === "function") {
+    const PERMITIDOS = ["txt","svg","png","jpg","jpeg","pdf","zip","json","md","csv","html","webp","gif"];
+    window.claude.use("downloads").then(downloads => {
+      if (!downloads) return;
+      document.querySelectorAll("a.btn").forEach(btn => {
+        btn.addEventListener("click", async ev => {
+          ev.preventDefault();
+          const nome = btn.getAttribute("download");
+          const ext = nome.split(".").pop().toLowerCase();
+          try {
+            const dados = await (await fetch(btn.href)).blob();
+            if (PERMITIDOS.includes(ext)) {
+              await downloads.save({ filename: nome, data: dados });
+            } else {
+              const zip = new JSZip();
+              zip.file(nome, dados);
+              const pacote = await zip.generateAsync({ type: "blob" });
+              await downloads.save({ filename: nome.replace(/\.[^.]+$/, "") + ".zip", data: pacote });
+            }
+          } catch (e) { /* recusado ou indisponível: nada a fazer */ }
+        });
+      });
+    });
+  }
+</script>
+</body>
+</html>
